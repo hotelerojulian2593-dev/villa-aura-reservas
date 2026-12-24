@@ -14,6 +14,9 @@
     .exito h2 { font-size: 20px; margin-bottom: 8px; }
     .exito p { font-size: 13px; color: var(--gris); line-height: 1.7; margin-bottom: 20px; }
     .exito .boton { max-width: 320px; }
+    .sugerido { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sugerido.oculto { display: none; }
+    .sugerido .boton { width: auto; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -73,6 +76,11 @@
     </div>
   </div>
 
+  <div class="aviso sugerido oculto" id="sugerido" aria-live="polite">
+    <span id="sugerido-texto"></span>
+    <button class="boton boton--chico" id="sugerido-usar" type="button">Usar este precio</button>
+  </div>
+
   <div class="campo">
     <label for="abono">Abono inicial recibido</label>
     <input class="entrada" type="text" id="abono" placeholder="$ 0 (si aún no ha pagado, déjalo vacío)" inputmode="numeric" autocomplete="off">
@@ -112,6 +120,8 @@
   const $ = (id) => document.getElementById(id);
   let habitaciones = [];
   let medio = null;
+  let sugerido = null;
+  let consulta = 0;
 
   function iniciar() {
     $('formulario').classList.remove('oculto');
@@ -131,11 +141,38 @@
     document.querySelectorAll('[data-hab]').forEach((b) => b.addEventListener('click', () => alternarHabitacion(b)));
     $('medios').innerHTML = MEDIOS.map((m) => `<button type="button" class="chip chip--medio" data-medio="${m}">${m}</button>`).join('');
     document.querySelectorAll('[data-medio]').forEach((b) => b.addEventListener('click', () => elegirMedio(b)));
+    ['fecha-entrada', 'fecha-salida'].forEach((id) => $(id).addEventListener('change', sugerirPrecio));
+    $('sugerido-usar').addEventListener('click', () => { $('valor-total').value = formatearCOP(sugerido.total); });
     $('guardar').addEventListener('click', guardar);
     $('nueva').addEventListener('click', nuevaReserva);
   }
 
+  // Lo calcula JulIA con la tarifa de cada noche. Es una ayuda: si falla, no se muestra nada.
+  async function sugerirPrecio() {
+    const turno = ++consulta;
+    const entrada = $('fecha-entrada').value;
+    const salida = $('fecha-salida').value;
+    $('sugerido').classList.add('oculto');
+    if (!entrada || !salida || salida <= entrada || !habitaciones.length) return;
+    const elegidas = habitaciones;
+    let precio = null;
+    try {
+      ({ precio } = await api(`/api/precio?${new URLSearchParams({ desde: entrada, hasta: salida, habitaciones: elegidas.join(',') })}`));
+    } catch { /* se escribe el valor a mano */ }
+    if (turno !== consulta || !precio) return; // cambió algo mientras respondía
+    sugerido = precio;
+    const noches = `${precio.noches} ${precio.noches === 1 ? 'noche' : 'noches'}`;
+    const casa = precio.casaCompleta && !elegidas.includes(FULL_HOUSE) ? '. Por ese precio puedes ofrecer la casa completa' : '';
+    $('sugerido-texto').textContent = `Precio sugerido: ${formatearCOP(precio.total)} por ${noches}${casa}.`;
+    $('sugerido').classList.remove('oculto');
+  }
+
   function alternarHabitacion(boton) {
+    marcarHabitacion(boton);
+    sugerirPrecio();
+  }
+
+  function marcarHabitacion(boton) {
     const hab = boton.dataset.hab;
     const todos = [...document.querySelectorAll('[data-hab]')];
     if (hab === FULL_HOUSE) {
@@ -234,6 +271,7 @@
     ['huesped', 'telefono', 'fecha-entrada', 'fecha-salida', 'personas', 'valor-total', 'abono', 'notas'].forEach((id) => { $(id).value = ''; });
     habitaciones = [];
     medio = null;
+    sugerirPrecio();
     document.querySelectorAll('.chip').forEach((b) => b.classList.remove('activo'));
     $('campo-medio').classList.add('oculto');
     $('exito').classList.add('oculto');

@@ -76,3 +76,5 @@ Este sistema reemplazó el 2026-10-12 a un webhook de n8n alojado en Railway que
 ## Aviso a JulIA
 
 Con cada cambio, y una vez al día, la página manda a JulIA todas las reservas (sin nombres, teléfonos ni notas): `lib/julia.js`. Variables: `JULIA_URL` y `JULIA_CLAVE`; sin las dos, no avisa. Si JulIA falla, la reserva se guarda igual y el error queda en los registros con `[julia]`. Gasta una llamada de Airtable por aviso.
+
+El formulario le pregunta a JulIA el precio sugerido (`/api/precio`): suma la tarifa directa de cada noche. Las tarifas se cambian en el calendario de JulIA. No gasta llamadas de Airtable; si JulIA no responde, no se muestra nada y el valor se escribe a mano.
