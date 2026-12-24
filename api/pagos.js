@@ -5,6 +5,7 @@ import {
 import { validarPagoNuevo, validarCambiosPago, validarAnulacion } from '../lib/validar.js';
 import { responder, exigirPin, exigirPinGerencia, manejarError, sinCache } from '../lib/http.js';
 import { lineaHistorial, anteponer, cambiosReales, describirCambios } from '../lib/historial.js';
+import { conAviso } from '../lib/julia.js';
 import { formatearCOP } from '../public/js/dinero.js';
 import { hoyBogota } from '../public/js/fechas.js';
 
@@ -109,9 +110,9 @@ export function crearHandler(deps = {}) {
         if (!(await exigirPinGerencia(req, res, deps))) return undefined;
         const body = req.body ?? {};
         if (body.cambios && body.anular) return responder(res, 400, { ok: false, error: 'Indica cambios o anular, no ambos.' });
-        return body.anular ? await anular(cliente, tablas, body, res) : await corregir(cliente, tablas, body, res);
+        return await conAviso(res, deps, { cliente, tablas }, (r) => (body.anular ? anular(cliente, tablas, body, r) : corregir(cliente, tablas, body, r)));
       }
-      return await registrar(cliente, tablas, req, res);
+      return await conAviso(res, deps, { cliente, tablas }, (r) => registrar(cliente, tablas, req, r));
     } catch (e) {
       return manejarError(res, e);
     }

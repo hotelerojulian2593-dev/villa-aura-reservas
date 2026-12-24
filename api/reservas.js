@@ -6,6 +6,7 @@ import {
 import { validarRango, validarReservaNueva, validarCambiosReserva, validarCancelacion } from '../lib/validar.js';
 import { responder, exigirPin, exigirPinGerencia, manejarError, sinCache } from '../lib/http.js';
 import { lineaHistorial, anteponer, cambiosReales, describirCambios } from '../lib/historial.js';
+import { conAviso } from '../lib/julia.js';
 import { buscarConflicto } from '../public/js/disponibilidad.js';
 import { hoyBogota } from '../public/js/fechas.js';
 
@@ -117,10 +118,10 @@ export function crearHandler(deps = {}) {
         if (!(await exigirPinGerencia(req, res, deps))) return undefined;
         const body = req.body ?? {};
         if (body.cambios && body.cancelar) return responder(res, 400, { ok: false, error: 'Indica cambios o cancelar, no ambos.' });
-        return await (body.cancelar ? cancelar(cliente, tablas, body, res) : editar(cliente, tablas, body, res));
+        return await conAviso(res, deps, { cliente, tablas }, (r) => (body.cancelar ? cancelar(cliente, tablas, body, r) : editar(cliente, tablas, body, r)));
       }
 
-      return await crear(cliente, tablas, req, res);
+      return await conAviso(res, deps, { cliente, tablas }, (r) => crear(cliente, tablas, req, r));
     } catch (e) {
       return manejarError(res, e);
     }

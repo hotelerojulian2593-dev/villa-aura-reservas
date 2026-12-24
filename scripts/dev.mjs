@@ -29,7 +29,8 @@ if (usarFalso) {
   const icsDemo = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Airbnb Inc//Hosting Calendar 0.8.8//EN', 'BEGIN:VEVENT',
     `DTSTART;VALUE=DATE:${compacta(sumarDias(hoy, 20))}`, `DTEND;VALUE=DATE:${compacta(sumarDias(hoy, 22))}`, 'UID:demo-1@airbnb.com', 'SUMMARY:Reserved',
     'DESCRIPTION:Reservation URL: https://www.airbnb.com/hosting/reservations/details/HMDEMO1\\nPhone Number (Last 4 Digits): 1234', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
-  deps.fetchImpl = async () => ({ ok: true, status: 200, text: async () => icsDemo });
+  // Solo el calendario de Airbnb es simulado: el aviso a JulIA (si hay JULIA_URL) sale de verdad.
+  deps.fetchImpl = async (url, opciones) => (url === process.env.JULIA_URL ? fetch(url, opciones) : { ok: true, status: 200, text: async () => icsDemo });
 }
 
 const tipos = {

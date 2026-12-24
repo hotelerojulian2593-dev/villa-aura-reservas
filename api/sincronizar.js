@@ -1,6 +1,7 @@
 import { clienteDesdeEnv, AirtableError } from '../lib/airtable.js';
 import { tablasDesdeEnv, listarCanalesActivos, estadoCanal } from '../lib/reservas.js';
 import { sincronizarTodo } from '../lib/sincronizar.js';
+import { avisarJulia } from '../lib/julia.js';
 import { HOST } from '../lib/ical.js';
 import { responder, exigirPin, exigirPinGerencia, sinCache } from '../lib/http.js';
 import { pinCorrecto } from '../lib/pin.js';
@@ -20,6 +21,7 @@ export function crearHandler(deps = {}) {
     const soloEstado = String(query.estado ?? '') === '1';
     const auth = String(req.headers?.authorization ?? '');
     let gerencia = false;
+    let esCron = false;
 
     if (query.clave != null) {
       if (!env.ICAL_CLAVE) return responder(res, 500, { ok: false, error: 'ICAL_CLAVE no configurada en el servidor.' });
@@ -27,6 +29,7 @@ export function crearHandler(deps = {}) {
     } else if (auth.startsWith('Bearer ')) {
       if (!env.CRON_SECRET) return responder(res, 500, { ok: false, error: 'CRON_SECRET no configurada en el servidor.' });
       if (!pinCorrecto(auth.slice(7), env.CRON_SECRET)) return responder(res, 401, { ok: false, error: 'Clave incorrecta.' });
+      esCron = true;
     } else {
       if (!(await exigirPin(req, res, deps))) return undefined;
       if ((forzar || soloEstado) && !(await exigirPinGerencia(req, res, deps))) return undefined;
@@ -43,6 +46,10 @@ export function crearHandler(deps = {}) {
       }
       const siViejoMin = forzar ? 0 : Math.max(0, Number(query.siViejo) || 0);
       const resultado = await sincronizarTodo({ cliente, tablas, fetchImpl: deps.fetchImpl ?? globalThis.fetch, ahora: ahora(), siViejoMin });
+      // El cron diario le manda la foto a JulIA siempre (repara avisos perdidos y cambios hechos
+      // a mano en Airtable); las demás lecturas, solo si el canal trajo novedades.
+      const novedades = !resultado.omitido && resultado.canales.some((c) => c.nuevas || c.cambiadas || c.canceladas);
+      if (esCron || novedades) await avisarJulia({ cliente, tablas, env, fetchImpl: deps.fetchImpl ?? globalThis.fetch, ahora: ahora() });
       const fallidos = resultado.omitido ? [] : resultado.canales.filter((c) => !c.ok);
       const error = fallidos.length ? { error: fallidos.map((c) => `${c.canal}: ${c.error}`).join(' · ') } : {};
       return responder(res, resultado.ok ? 200 : 502, { ...resultado, ...error, ...extra });

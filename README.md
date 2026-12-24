@@ -72,3 +72,7 @@ Tras cambiar una variable hay que redesplegar (`npx vercel deploy --prod`).
 ## Contexto
 
 Este sistema reemplazó el 2026-10-12 a un webhook de n8n alojado en Railway que llevaba caído desde mayo de 2026. Spec: `docs/2026-10-12-villa-aura-mini-pms-vercel-design.md`. Plan ejecutado: `docs/2026-10-12-villa-aura-mini-pms-vercel.md`. Gerencia (edición, cancelación, abonos): `docs/2026-10-13-villa-aura-edicion-reservas-design.md`. Canales iCal: `docs/2026-10-13-villa-aura-sincronizacion-ical-design.md` y su plan `docs/2026-10-13-villa-aura-sincronizacion-ical.md`.
+
+## Aviso a JulIA
+
+Con cada cambio, y una vez al día, la página manda a JulIA todas las reservas (sin nombres, teléfonos ni notas): `lib/julia.js`. Variables: `JULIA_URL` y `JULIA_CLAVE`; sin las dos, no avisa. Si JulIA falla, la reserva se guarda igual y el error queda en los registros con `[julia]`. Gasta una llamada de Airtable por aviso.
