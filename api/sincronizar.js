@@ -3,7 +3,7 @@ import { tablasDesdeEnv, listarCanalesActivos, estadoCanal } from '../lib/reserv
 import { sincronizarTodo } from '../lib/sincronizar.js';
 import { avisarJulia } from '../lib/julia.js';
 import { HOST } from '../lib/ical.js';
-import { responder, exigirPin, exigirPinGerencia, sinCache } from '../lib/http.js';
+import { responder, exigirPin, exigirPinGerencia, sinCache, soloConsulta } from '../lib/http.js';
 import { pinCorrecto } from '../lib/pin.js';
 
 // Lee los calendarios de los canales. Lo disparan UptimeRobot (?clave=), el cron
@@ -35,6 +35,9 @@ export function crearHandler(deps = {}) {
       if ((forzar || soloEstado) && !(await exigirPinGerencia(req, res, deps))) return undefined;
       gerencia = forzar || soloEstado;
     }
+
+    // Nadie más escribe en Airtable ni le manda fotos a JulIA.
+    if (soloConsulta(env)) return responder(res, 200, { ok: true, omitido: true, canales: [] });
 
     try {
       const cliente = deps.cliente ?? clienteDesdeEnv(env);

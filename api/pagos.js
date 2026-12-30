@@ -3,7 +3,7 @@ import {
   tablasDesdeEnv, aReservaApi, aPagoApi, camposPagoNuevo, camposCambiosPago, cargarPagosPorIds, ESTADOS, FUENTES,
 } from '../lib/reservas.js';
 import { validarPagoNuevo, validarCambiosPago, validarAnulacion } from '../lib/validar.js';
-import { responder, exigirPin, exigirPinGerencia, manejarError, sinCache } from '../lib/http.js';
+import { responder, exigirPin, exigirPinGerencia, manejarError, sinCache, soloConsulta, AVISO_JULIA } from '../lib/http.js';
 import { lineaHistorial, anteponer, cambiosReales, describirCambios } from '../lib/historial.js';
 import { conAviso } from '../lib/julia.js';
 import { formatearCOP } from '../public/js/dinero.js';
@@ -103,6 +103,7 @@ export function crearHandler(deps = {}) {
     sinCache(res);
     if (req.method !== 'POST' && req.method !== 'PATCH') return responder(res, 405, { ok: false, error: 'Método no permitido.' });
     if (!(await exigirPin(req, res, deps))) return undefined;
+    if (soloConsulta(deps.env)) return responder(res, 409, { ok: false, error: AVISO_JULIA });
     try {
       const cliente = deps.cliente ?? clienteDesdeEnv(deps.env);
       const tablas = tablasDesdeEnv(deps.env);

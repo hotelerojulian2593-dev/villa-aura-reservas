@@ -37,6 +37,7 @@ Sin build, sin framework, sin dependencias de ejecución. Node 24. La lógica pu
 | `AIRTABLE_TABLA_PAGOS` | Opcional; por defecto `Pagos`. |
 | `AIRTABLE_TABLA_CANALES` | Opcional; por defecto `Canales`. |
 | `ICAL_CLAVE` | 32 hex aleatorios. Forma el enlace de exportación `/api/ical/<clave>.ics` y autoriza `/api/sincronizar?clave=`. Cambiarla = redesplegar y volver a pegar el enlace en las OTAs y en UptimeRobot. |
+| `SOLO_CONSULTA` | Opcional. En `1`, la página solo deja consultar: no crea ni cambia reservas ni abonos, no lee los canales y no avisa a JulIA. Se pone el día en que las reservas pasan a anotarse en JulIA. |
 | `CRON_SECRET` | La envía Vercel al cron diario de `/api/sincronizar` (`Authorization: Bearer`). |
 
 Tras cambiar una variable hay que redesplegar (`npx vercel deploy --prod`).
