@@ -24,7 +24,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('aviso a JulIA', () => {
-  it('manda todas las reservas con lo pagado y sin datos personales', async () => {
+  it('manda todas las reservas, completas, para el calendario de JulIA', async () => {
     await cliente.crear('Reservas', { 'Huésped': 'BLOQUEO pintura', 'Fecha entrada': '2027-03-01', 'Fecha salida': '2027-03-02', 'Habitaciones': ['FULL HOUSE'], 'Estado': 'Anticipo pendiente' });
     await cliente.crear('Reservas', { 'Huésped': 'a medias' });
     expect(await avisarJulia({ cliente, tablas: tablasDesdeEnv(env), env, fetchImpl, ahora: ahora() })).toEqual({ ok: true });
@@ -33,7 +33,12 @@ describe('aviso a JulIA', () => {
     expect(f.reservas).toHaveLength(4);
     expect(f.reservas.find((r) => r.id === ids.a)).toMatchObject({ estado: 'confirmada', bloqueo: false, valorTotal: 1060000, pagado: 530000, fuente: 'Directo' });
     expect(f.reservas.filter((r) => r.bloqueo)).toHaveLength(1);
-    expect(fetchImpl.mock.calls[0][1].body).not.toMatch(/Ana|Gómez|310 000|Llegan tarde|BLOQUEO/);
+    const a = f.reservas.find((r) => r.id === ids.a).detalle;
+    expect(a.huesped).toBeTruthy();
+    expect(a.telefono).toBeTruthy();
+    expect(a.pagos.reduce((s, p) => s + p.monto, 0)).toBe(530000);
+    expect(a.pagos[0]).toMatchObject({ id: expect.stringMatching(/^rec/), fecha: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), anulado: false });
+    expect(f.reservas.find((r) => r.bloqueo).detalle.huesped).toBe('BLOQUEO pintura');
     expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer clave');
   });
 
